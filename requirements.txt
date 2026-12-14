@@ -1,0 +1,4 @@
+scapy>=2.7.0
+cryptography>=42
+tzdata>=2024.1
+anthropic>=2.0,<3
