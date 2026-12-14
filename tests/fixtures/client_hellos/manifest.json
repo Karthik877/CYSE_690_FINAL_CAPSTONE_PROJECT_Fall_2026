@@ -1,0 +1,123 @@
+{
+  "collected": "2026-11-04",
+  "platform": "Windows 11",
+  "clients": [
+    {
+      "file": "chrome.bin",
+      "client": "chrome",
+      "client_type": "browser",
+      "version": "Chrome 156.0.8078.80",
+      "sni": "chatgpt.com",
+      "bytes": 2015,
+      "ja4_wireshark": "t13d1517h2_8daaf6152771_cb7bf5808d99"
+    },
+    {
+      "file": "edge.bin",
+      "client": "edge",
+      "client_type": "browser",
+      "version": "Edge 156.0.4314.58",
+      "sni": "chatgpt.com",
+      "bytes": 1729,
+      "ja4_wireshark": "t13d1516h2_8daaf6152771_806a8c22fdea"
+    },
+    {
+      "file": "firefox.bin",
+      "client": "firefox",
+      "client_type": "browser",
+      "version": "Firefox 159.0.1",
+      "sni": "chatgpt.com",
+      "bytes": 1889,
+      "ja4_wireshark": "t13d1517h2_8daaf6152771_3cbfd9057e0d"
+    },
+    {
+      "file": "python-ssl.bin",
+      "client": "python-ssl",
+      "client_type": "script",
+      "version": "Python 3.10.4, OpenSSL 1.1.1n  15 Mar 2022",
+      "sni": "api.openai.com",
+      "bytes": 517,
+      "ja4_wireshark": "t13d181100_85036bcba153_d41ae481755e"
+    },
+    {
+      "file": "python-requests.bin",
+      "client": "python-requests",
+      "client_type": "script",
+      "version": "requests 2.25.1 on Python 3.10.4, OpenSSL 1.1.1n  15 Mar 2022",
+      "sni": "api.openai.com",
+      "bytes": 517,
+      "ja4_wireshark": "t13d4312h1_c7886603b240_b26ce05bbdd6"
+    },
+    {
+      "file": "python-httpx.bin",
+      "client": "python-httpx",
+      "client_type": "script",
+      "version": "httpx 0.28.1 on Python 3.10.4, OpenSSL 1.1.1n  15 Mar 2022",
+      "sni": "api.openai.com",
+      "bytes": 517,
+      "ja4_wireshark": "t13d1812h1_85036bcba153_d41ae481755e"
+    },
+    {
+      "file": "anthropic-sdk.bin",
+      "client": "anthropic-sdk",
+      "client_type": "script",
+      "version": "anthropic 2.1.0 (httpx 0.28.1) on Python 3.10.4, OpenSSL 1.1.1n  15 Mar 2022",
+      "sni": "api.anthropic.com",
+      "bytes": 517,
+      "ja4_wireshark": "t13d1812h1_85036bcba153_d41ae481755e"
+    },
+    {
+      "file": "openai-sdk.bin",
+      "client": "openai-sdk",
+      "client_type": "script",
+      "version": "openai 3.46.0 (httpx 0.28.1) on Python 3.10.4, OpenSSL 1.1.1n  15 Mar 2022",
+      "sni": "api.openai.com",
+      "bytes": 517,
+      "ja4_wireshark": "t13d1812h1_85036bcba153_d41ae481755e"
+    },
+    {
+      "file": "curl.bin",
+      "client": "curl",
+      "client_type": "script",
+      "version": "curl 8.21.0 (Windows) libcurl/8.21.0 Schannel zlib/1.3.2 WinIDN WinLDAP",
+      "sni": "api.openai.com",
+      "bytes": 461,
+      "ja4_wireshark": "t13d2013h1_2b729b4bf6f3_e24568c0d440"
+    }
+  ],
+  "updated": "2026-11-04",
+  "quic_clients": [
+    {
+      "file": "firefox-quic-14.bin",
+      "client": "firefox-quic-14",
+      "client_type": "browser",
+      "browser": "firefox",
+      "version": "Firefox, older release (team capture in a VirtualBox VM)",
+      "sni": "waa-pa.clients6.google.com",
+      "bytes": 1859,
+      "source": "tests/fixtures/consolidated.pcap",
+      "ja4_wireshark": "q13d0314h3_55b375c5d22e_61e396c58b1f"
+    },
+    {
+      "file": "firefox-quic-15.bin",
+      "client": "firefox-quic-15",
+      "client_type": "browser",
+      "browser": "firefox",
+      "version": "Firefox, older release (team capture in a VirtualBox VM)",
+      "sni": "assets-proxy.anthropic.com",
+      "bytes": 2354,
+      "source": "tests/fixtures/consolidated.pcap",
+      "ja4_wireshark": "q13d0315h3_55b375c5d22e_c9b95a09e9b8"
+    },
+    {
+      "file": "firefox-quic-16.bin",
+      "client": "firefox-quic-16",
+      "client_type": "browser",
+      "browser": "firefox",
+      "version": "Firefox, older release (team capture in a VirtualBox VM)",
+      "sni": "accounts.google.com",
+      "bytes": 2489,
+      "source": "tests/fixtures/consolidated.pcap",
+      "ja4_wireshark": "q13d0316h3_55b375c5d22e_ec3e6ae03174"
+    }
+  ]
+}

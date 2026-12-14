@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alert Log - LLM Usage Monitor</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/theme-mason.css"><!-- theme-mason test: remove to revert -->
+  <script src="/static/alert-log.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Alert log</h1>
+      <p class="sub">Every real-time alert closed or reopened, newest first. LLM Usage Monitor, Group 5, CYSE 690.</p>
+    </div>
+    <div class="controls">
+      <button id="refresh" type="button">Refresh</button>
+      <a class="button-link" href="/">Back to the dashboard</a>
+    </div>
+  </header>
+
+  <main>
+    <p id="status" class="status" role="status"></p>
+    <section class="card">
+      <h2>Closed and reopened alerts</h2>
+      <p class="card-sub">
+        "By" is the account that was signed in. While everyone shares one viewer account, it names that account,
+        not the person; individual accounts would name each analyst. The address is the browser's IP address.
+        Entries are never edited. They are kept for the alert log retention period under Settings, General
+        (by default, forever).
+      </p>
+      <div id="log" class="log-entries"></div>
+    </section>
+  </main>
+</body>
+</html>

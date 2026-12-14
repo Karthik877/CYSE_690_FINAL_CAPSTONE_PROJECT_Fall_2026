@@ -1,0 +1,11 @@
+{
+  "unlisted": "flag",
+  "approved": ["openai:api", "anthropic:api", "microsoft_copilot"],
+  "blocked": ["deepseek", "x_ai", "openai:web"],
+  "groups": {
+    "research": {
+      "members": ["10.0.2.15"],
+      "approved": ["google", "anthropic:web"]
+    }
+  }
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>LLM Prompt Monitor</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <h1>LLM Prompt Monitor</h1>
+
+  <section id="enroll" hidden>
+    <p class="lead">Capture is off. Nothing is read or sent until you opt in below.</p>
+    <h2>What opting in means</h2>
+    <ul>
+      <li>When you use <strong>ChatGPT, Claude, or Gemini</strong> in this browser, the full text of each new prompt you send and the reply you get is sent to the company dashboard.</li>
+      <li>Each exchange is labeled with the name you enter here, the site, the time, the page address without its query string, and your device's IP address.</li>
+      <li>The security team may see your exchanges next to network alerts from the same IP address. Your name is not shown on those alerts, but the team can see it in the prompt list.</li>
+      <li>The dashboard checks the text for sensitive content (keys, passwords, personal data, internal addresses, source code, confidential markers) and checks prompts for requests to get around company monitoring and for jailbreak phrasing. The security team can read the full exchange.</li>
+      <li>Chats already on screen when you opt in, and old chats you reopen, are not sent.</li>
+      <li>Exchanges are kept on the dashboard for 30 days unless the security team set a different period (shown after you opt in), then deleted.</li>
+      <li>You can pause or stop at any time from this popup. To have exchanges already sent deleted, ask the security team.</li>
+    </ul>
+    <form id="enroll-form">
+      <label for="user">Your name or work email</label>
+      <input id="user" maxlength="100" required autocomplete="email">
+      <label for="dashboard">Dashboard address</label>
+      <input id="dashboard" type="url" placeholder="https://llm-dashboard.example.internal" required>
+      <label for="token">Enrollment token (from the security team)</label>
+      <input id="token" type="password" autocomplete="off" required>
+      <label class="check"><input id="agree" type="checkbox" required> I have read the above and opt in to prompt capture.</label>
+      <button type="submit">Opt in and start capturing</button>
+    </form>
+  </section>
+
+  <section id="enrolled" hidden>
+    <p class="lead" id="state"></p>
+    <dl>
+      <dt>Name</dt><dd id="who"></dd>
+      <dt>Dashboard</dt><dd id="where"></dd>
+      <dt>Sent</dt><dd id="sent"></dd>
+      <dt>Waiting to send</dt><dd id="queued"></dd>
+      <dt>Kept on dashboard</dt><dd id="kept"></dd>
+    </dl>
+    <p class="error" id="last-error" hidden></p>
+    <div class="actions">
+      <button type="button" id="pause"></button>
+      <button type="button" id="stop" class="secondary">Stop capturing and opt out</button>
+    </div>
+  </section>
+
+  <p class="error" id="message" role="status"></p>
+</body>
+</html>

@@ -1,0 +1,7 @@
+src_ip,persona,expected_signal,notes
+10.0.1.11,normal_low_user,none (control),Same light usage on test day as baseline. Should stay LOW.
+10.0.1.12,clean_user,none (control),"Zero LLM calls, ever. Should stay LOW with total_calls=0."
+10.0.1.13,burst_violator,frequency,"Baseline usage continues, plus a same-provider burst in one 60-min window on test day."
+10.0.1.14,afterhours_violator,after_hours,"Baseline usage continues, plus several 1-4am calls on test day."
+10.0.1.15,provider_hopper,provider_switching,"Baseline usage continues, plus low-volume daytime calls to 3 new providers on test day."
+10.0.1.16,mixed_violator,frequency+after_hours+provider_switching,All three anomalies together on test day: worst case.

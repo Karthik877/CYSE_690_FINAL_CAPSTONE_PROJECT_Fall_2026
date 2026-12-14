@@ -1,0 +1,229 @@
+Group 5 (Claude Cult), Final Presentation, Draft: script and speaker notes
+
+Matches G - Group 5 - Final Presentation - Draft.pptx. Main slides 1 to 24 run about 11:21 at 135 words a minute; each cue gives the slide's time and the running total. [Click] marks a build step: slides 2 and 3 reveal one part at a time and share a slide number across their steps. Backup slides 1 to 5 are for questions only.
+
+Restructured 19 Nov 2026 after Professor Wheeler's 16 Nov review: problem, stakeholders, the detector and its three parts, then one section per part (sensor, behavior model, dashboard), the threat model, and how each stakeholder's need was met.
+
+AI disclosure: this script was drafted with the assistance of Claude Code (Anthropic); the team edits it and owns the final wording.
+
+========================================================================
+SLIDE 1 OF 24: Unauthorized LLM Usage Detector
+========================================================================
+
+[Slide 1 of 24. About 0:22; running time 0:22.]
+
+Good afternoon. We're Group 5, Claude Cult. Companies are trying to control which AI tools their employees use. We built a detector that finds unauthorized LLM use from network traffic, without reading anyone's prompts. We'll cover the problem, who it affects, how the detector works, and what we measured.
+
+========================================================================
+SLIDE 2 OF 24: Employees use AI tools their company hasn’t approved, and security teams can’t see it
+========================================================================
+
+[Slide 2 of 24. About 0:40; running time 1:01.]
+
+[Click] First, data leaves. When someone pastes source code or customer records into a chatbot the company hasn't approved, that data now sits with a third party. [Click] Second, rules go unchecked. Companies approve some AI providers and block others, but if nobody can see what's used, that list is just a document. [Click] Third, encrypted traffic. The security operations center, the SOC, sees that a laptop connected somewhere, not what it sent, so it can't tell normal use from risky use. [Click] Those three problems are what we set out to solve.
+
+========================================================================
+SLIDE 3 OF 24: Four groups need different things
+========================================================================
+
+[Slide 3 of 24. About 0:30; running time 1:32.]
+
+[Click] Four groups care about this: the SOC, which responds to alerts; IT, which runs the network; compliance and legal; and the employees being monitored. [Click] Each needs something different. The SOC needs timely, low-noise alerts. IT needs minimal performance impact. Compliance needs monitoring within privacy policy. Employees need transparency and few false flags. We'll come back to each group at the end and show how its need was met.
+
+========================================================================
+SLIDE 4 OF 24: A detector solves these problems with three parts: a sensor, a behavior model, and a dashboard
+========================================================================
+
+[Slide 4 of 24. About 0:21; running time 1:53.]
+
+Our answer is a detector with three parts. A sensor reads site names from network traffic and counts the bytes of each connection. A behavior model scores each machine against its own normal and the company's rules. And a dashboard stores the results and shows the SOC alerts.
+
+========================================================================
+SLIDE 5 OF 24: How the detector works inside a company network
+========================================================================
+
+[Slide 5 of 24. About 0:47; running time 2:40.]
+
+Here's the detector inside a company network. A network tap, a mirror port, copies traffic to the sensor, so the sensor never sits in the path of anyone's traffic. The sensor feeds the behavior model, the model feeds the dashboard, and the SOC analyst works from the dashboard. Two more roles. The admin is the company's security staff, who set the rules the behavior model checks. And LLM triage is optional: on click, a summary of findings, with IP addresses replaced by labels, goes to an LLM for a second opinion. Everything except that call stays inside the company network. Now the three parts, in order.
+
+========================================================================
+SLIDE 6 OF 24: The sensor turns network traffic into LLM-use events
+========================================================================
+
+[Slide 6 of 24. About 0:05; running time 2:45.]
+
+Part one: the sensor, which turns network traffic into LLM-use events.
+
+========================================================================
+SLIDE 7 OF 24: The sensor works only from what stays visible in encrypted traffic
+========================================================================
+
+[Slide 7 of 24. About 0:30; running time 3:15.]
+
+The sensor's hard constraint is encrypted traffic. Take one HTTPS connection to an LLM provider. The DNS lookup names the site before connecting. The handshake names it again, in plain text. The request and reply, meaning the prompt, the response, even the model, are encrypted. What stays visible is how many bytes moved, and when. So the sensor works only from those visible parts, and never decrypts anything.
+
+========================================================================
+SLIDE 8 OF 24: From encrypted traffic, the sensor reads site names in three places and recognizes 17 providers
+========================================================================
+
+[Slide 8 of 24. About 0:39; running time 3:54.]
+
+From that encrypted traffic, the sensor reads site names in three places: the TLS handshake, the first packet of an HTTP/3 connection, and DNS lookups, where a lookup only counts if a real connection follows. It recognizes 17 providers and labels API use and browser chat separately, so a company can allow one and block the other. Adding browser chat took our own capture from 2 chat sites found to all 7 we visited, and HTTP/3 support recovered the site name on all 165 of those connections.
+
+========================================================================
+SLIDE 9 OF 24: The sensor sees 100% of calls in plain traffic, 61% with DoH plus ECH, and 0% over a VPN
+========================================================================
+
+[Slide 9 of 24. About 0:44; running time 4:38.]
+
+How much does the sensor see? We rendered a simulated week of LLM use as real packets and ran the sensor under six network setups. In plain traffic it saw every call. Encrypted DNS alone, or hidden site names alone, didn't hurt, because the other still gave the site away. Both together dropped it to 61 percent, and a VPN hides everything. Precision is 100 percent in every setup, up from 92.3 percent before we fixed browser prefetches, and false positives through the whole detector fell from 11.2 percent to 0. Wireshark agreed with our parser on all 99,864 hostnames.
+
+========================================================================
+SLIDE 10 OF 24: The sensor’s TLS fingerprints, judged against each person’s history, catch most simulated AI agents
+========================================================================
+
+[Slide 10 of 24. About 0:33; running time 5:11.]
+
+The sensor also looks for AI agents, meaning scripts that call an LLM on their own. It fingerprints each connection's handshake to tell a browser from a script, then judges script use against each person's own history, because every developer runs scripts. On simulated agents, that caught 31 of 40 on their own machines, and 32 of 40 on employees' laptops, where timing alone caught 10. These agents are ones we designed, not observed.
+
+========================================================================
+SLIDE 11 OF 24: The behavior model decides what is unusual or not allowed
+========================================================================
+
+[Slide 11 of 24. About 0:05; running time 5:16.]
+
+Part two: the behavior model, which decides what's unusual or not allowed.
+
+========================================================================
+SLIDE 12 OF 24: Each user is compared with their own normal, not one company-wide threshold
+========================================================================
+
+[Slide 12 of 24. About 0:33; running time 5:49.]
+
+Instead of one threshold for the whole company, each machine gets a baseline learned from weeks of history: its usual calls, busiest hour, bytes sent, usual hours, and usual providers. A heavy but steady user isn't flagged every day, and a light user's sudden spike still stands out. Each signal adds points: 70 or more is high, 40 or more is medium. Machines with under 5 days of history fall back to fixed thresholds.
+
+========================================================================
+SLIDE 13 OF 24: The admin sets the rules: allowed providers, upload limits, and how serious each alert is
+========================================================================
+
+[Slide 13 of 24. About 0:27; running time 6:16.]
+
+A baseline says what's normal, not what's allowed. That's the admin's job. In the dashboard's settings, the admin approves or blocks each provider, separately for API and browser chat, sets daily upload limits that catch data leaving even on approved providers, and decides how serious each alert is. Blocked means flagged for the SOC, not stopped. The sensor only watches.
+
+========================================================================
+SLIDE 14 OF 24: Per-user baselines caught every simulated anomaly in minutes, at under 1% false positives
+========================================================================
+
+[Slide 14 of 24. About 0:40; running time 6:56.]
+
+Does it work? On simulated companies of 50, 500, and 5,000 people, per-user baselines caught every planted anomaly. Fixed thresholds flagged 40 to 60 percent of normal days; baselines flagged under 1 percent. And real-time scoring raises an alert a median of 4 to 6 minutes after unusual use starts, instead of 13 and a half hours with one daily run. For the SOC, that's timely and low-noise. For employees, it means few false flags. These results are simulated: they show the design works as intended, not real-world accuracy.
+
+========================================================================
+SLIDE 15 OF 24: The dashboard puts the results in front of the SOC
+========================================================================
+
+[Slide 15 of 24. About 0:06; running time 7:01.]
+
+Part three: the dashboard, which puts the results in front of the SOC.
+
+========================================================================
+SLIDE 16 OF 24: The dashboard shows the SOC what to look at first, and can ask an LLM for a second opinion
+========================================================================
+
+[Slide 16 of 24. About 0:35; running time 7:36.]
+
+This is our dashboard on a simulated week. The SOC sees real-time alerts within minutes, high severity first, each with its reason in plain words, and a risk ranking of each machine for each day. Any alert, any machine's day, or everything at once can go to LLM triage on click, with IP addresses replaced by labels. And for employees who opt in with a browser extension, prompts are checked for secrets such as keys and personal data.
+
+========================================================================
+SLIDE 17 OF 24: Built to stay inside the company and within privacy policy
+========================================================================
+
+[Slide 17 of 24. About 0:28; running time 8:04.]
+
+For compliance and legal. Where does the data live? On-premises, nothing in the cloud. What's collected? Network metadata, and prompt text only from employees who opt in. How long is it kept? 90 days, 30 for prompts, with secure deletion. What leaves the network? Only the optional triage, with labels instead of IP addresses. Who can change the rules? Only the admin.
+
+========================================================================
+SLIDE 18 OF 24: Evasion, an employee hiding LLM use from the sensor, is the biggest risk
+========================================================================
+
+[Slide 18 of 24. About 0:33; running time 8:36.]
+
+We threat modeled the whole detector and found 24 threats to the system and 11 ways to evade it. Evasion, an employee hiding LLM use from the sensor, is the biggest risk. A personal VPN hides every call. Encrypted DNS plus ECH hides about 39 percent. Personal devices and local models never touch the company network. The table also lists three findings in our own system: prefetch false flags, forged uploads, and password guessing.
+
+========================================================================
+SLIDE 19 OF 24: Three threat model findings are now fixed: forged uploads, password guessing, and prefetch flags
+========================================================================
+
+[Slide 19 of 24. About 0:25; running time 9:01.]
+
+All three are fixed. Every uploaded record is now checked, and each sensor has its own token, refused for machines outside its networks. Wrong passwords to the API count toward the login limit, 10 failures in 15 minutes. And a DNS lookup only counts if a connection follows, which took precision from 92.3 to 100 percent.
+
+========================================================================
+SLIDE 20 OF 24: Each group’s need, and how the detector meets it
+========================================================================
+
+[Slide 20 of 24. About 1:00; running time 10:01.]
+
+Back to the four groups. The SOC needed timely, low-noise alerts: alerts arrive 4 to 6 minutes after unusual use, under 1 percent of normal days are flagged, high severity comes first, and triage is there on click. IT needed minimal performance impact: the sensor sits on a mirror port, never in the traffic's path, and handles about 9,000 packets a second offline, though live load on a busy network is still untested. Compliance needed monitoring within privacy policy: no content from the network, everything on-premises, data deleted on schedule, and triage sees labels, not IP addresses. Employees needed transparency and few false flags: each is judged against their own history, every flag has a reason, and prompts are checked only with consent. What employees are told is a policy decision for the company.
+
+========================================================================
+SLIDE 21 OF 24: Next: per-employee tokens, then an endpoint sensor to close the evasion gaps
+========================================================================
+
+[Slide 21 of 24. About 0:19; running time 10:20.]
+
+Next, in priority order: per-employee tokens for the browser extension; an endpoint sensor, which closes the evasion gaps a network sensor can't see; a consented pilot on real traffic; a live load test for IT; and an audit log with push alerts.
+
+========================================================================
+SLIDE 22 OF 24: What we learned
+========================================================================
+
+[Slide 22 of 24. About 0:25; running time 10:45.]
+
+Three lessons. Measure before you claim: testing the sensor turned "it sees every call" into 100, 61, and 0 percent, and found the prefetch problem we then fixed. Baselines beat thresholds: false positives went from 40 to 60 percent to under 1. And review finds real bugs: code review and Wireshark both caught problems we had missed.
+
+========================================================================
+SLIDE 23 OF 24: How we used AI to build this project
+========================================================================
+
+[Slide 23 of 24. About 0:24; running time 11:08.]
+
+As the syllabus requires: we used Claude Code, Anthropic's coding assistant, throughout, to write and review code and tests, draft the weekly updates and documentation, and build these slides. Every code change was reviewed by a teammate through a GitLab merge request, and we checked every number against the measurements in the repository.
+
+========================================================================
+SLIDE 24 OF 24: Questions
+========================================================================
+
+[Slide 24 of 24. About 0:12; running time 11:21.]
+
+That's the detector: unauthorized LLM use found from network traffic and scored against each person's own normal, without reading anyone's prompts. Thank you. We're happy to take questions.
+
+========================================================================
+BACKUP 1 OF 5: Why we built it this way: detection and modeling
+========================================================================
+
+Backup for questions about why we built it this way. Decisions D1 to D10 from the solution approach.
+
+========================================================================
+BACKUP 2 OF 5: Why we built it this way: evidence, deployment, and privacy
+========================================================================
+
+Backup: decisions D11 to D20 from the solution approach.
+
+========================================================================
+BACKUP 3 OF 5: Detection techniques and their tradeoffs
+========================================================================
+
+Backup: each detection technique, what it's good at, and where it breaks.
+
+========================================================================
+BACKUP 4 OF 5: Planned versus actual
+========================================================================
+
+Backup: planned versus actual for each deliverable in the project plan.
+
+========================================================================
+BACKUP 5 OF 5: Not measured yet
+========================================================================
+
+Backup: if asked, say these are not measured. Don't estimate. One partial exception, sensor load: offline, the sensor handles about 9,000 packets a second on one core, about 55 to 65 Mbit/s; how many packets it drops live on a busy network is untested.

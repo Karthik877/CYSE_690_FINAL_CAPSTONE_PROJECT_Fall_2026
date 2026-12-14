@@ -1,0 +1,86 @@
+/* theme-mason: a test restyle in George Mason colors, with dark grey instead of black in dark mode.
+   Loaded after style.css and overrides it; markup and features are unchanged.
+   To revert: delete this file and the lines marked "theme-mason test" in
+   static/index.html and templates/login.html. */
+
+:root {
+  --mason-green: #005239;
+  --mason-gold: #ffc733;
+  --accent: #005239;
+  --series-1: #005239;
+  --series-2: #c99a06;
+  --card-rule: #005239;
+  --title: #005239;
+  --primary-bg: #005239;
+  --primary-ink: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #1e1f21;
+    --surface: #2a2b2e;
+    --ink: #f4f4f5;
+    --ink-2: #c8c9cc;
+    --muted: #9a9ba0;
+    --grid: #3a3b3f;
+    --axis: #4a4b50;
+    --border: rgba(255, 255, 255, 0.10);
+    --series-1: #4caf7d;
+    --series-2: #ffc733;
+    --accent: #ffc733;
+    --title: #ffffff;
+    --primary-bg: #006b4a;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #1e1f21;
+  --surface: #2a2b2e;
+  --ink: #f4f4f5;
+  --ink-2: #c8c9cc;
+  --muted: #9a9ba0;
+  --grid: #3a3b3f;
+  --axis: #4a4b50;
+  --border: rgba(255, 255, 255, 0.10);
+  --series-1: #4caf7d;
+  --series-2: #ffc733;
+  --accent: #ffc733;
+  --title: #ffffff;
+  --primary-bg: #006b4a;
+}
+
+/* Header: a Mason Green band with a gold rule, as on the team's weekly update slides */
+.top {
+  background: var(--mason-green);
+  border-bottom: 4px solid var(--mason-gold);
+  color: #ffffff;
+  align-items: center;
+}
+.top h1 { color: #ffffff; }
+.top .sub { color: rgba(255, 255, 255, 0.82); }
+.top .controls label { color: rgba(255, 255, 255, 0.82); }
+.top select, .top button {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+.top select:hover, .top button:hover { border-color: var(--mason-gold); }
+.top select option { background: var(--surface); color: var(--ink); }
+.top #open-settings { background: var(--mason-gold); border-color: var(--mason-gold); color: var(--mason-green); font-weight: 600; }
+.top #open-settings:hover { filter: brightness(1.05); }
+
+/* Cards and tiles */
+.card { border-top: 3px solid var(--card-rule); }
+.card h2 { color: var(--title); }
+.tile { border-left: 4px solid var(--mason-gold); }
+
+button.primary, .triage-all-run:not(:disabled) {
+  background: var(--primary-bg); border-color: var(--primary-bg); color: var(--primary-ink); font-weight: 600;
+}
+button.primary:hover, .triage-all-run:not(:disabled):hover { filter: brightness(1.12); border-color: var(--mason-gold); }
+
+.settings-dialog { border-top: 4px solid var(--mason-gold); }
+.tabs [role="tab"][aria-selected="true"] { border-bottom-color: var(--mason-gold); }
+
+/* Login page */
+.login-card { border-top: 6px solid var(--mason-green); box-shadow: 0 0 0 1px var(--border), 0 12px 32px rgba(0, 0, 0, 0.18); }
+.login-card h1 { color: var(--title); }
+.login-card::after { content: ""; display: block; height: 3px; margin-top: 12px; background: var(--mason-gold); border-radius: 2px; }

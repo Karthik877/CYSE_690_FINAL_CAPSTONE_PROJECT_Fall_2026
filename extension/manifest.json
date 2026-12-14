@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "LLM Prompt Monitor (opt-in)",
+  "version": "0.1.0",
+  "description": "Opt-in capture of ChatGPT, Claude, and Gemini prompts and responses for the company's LLM usage dashboard.",
+  "permissions": ["storage", "alarms"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "LLM Prompt Monitor" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": ["common.js", "adapters.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

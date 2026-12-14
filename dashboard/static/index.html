@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLM Usage Monitor</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/theme-mason.css"><!-- theme-mason test: remove to revert -->
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>LLM Usage Monitor</h1>
+      <p class="sub">Unauthorized LLM API usage detected from network traffic. Group 5, CYSE 690.</p>
+    </div>
+    <div class="controls">
+      <label for="range">Time range</label>
+      <select id="range">
+        <option value="24">Last 24 hours</option>
+        <option value="168" selected>Last 7 days</option>
+        <option value="720">Last 30 days</option>
+        <option value="0">All time</option>
+      </select>
+      <label for="triage-profile" id="triage-profile-label" hidden>Triage LLM</label>
+      <select id="triage-profile" hidden></select>
+      <button id="refresh" type="button">Refresh</button>
+      <button id="open-settings" type="button">Settings</button>
+      <button id="open-alert-log" type="button">Alert log</button>
+      <form class="signout" method="post" action="/logout"><button type="submit">Sign out</button></form>
+    </div>
+  </header>
+
+  <main>
+    <div class="status-line">
+      <span id="live-dot" class="live-dot" title="Live: the page refreshes every minute" hidden></span>
+      <p id="status" class="status" role="status"></p>
+    </div>
+    <p id="model" class="model"></p>
+
+    <section class="tiles" aria-label="Summary">
+      <div class="tile"><span class="tile-label">API call events</span><span class="tile-value" id="t-events">-</span></div>
+      <div class="tile"><span class="tile-label">Source IPs</span><span class="tile-value" id="t-sources">-</span></div>
+      <div class="tile"><span class="tile-label">Providers seen</span><span class="tile-value" id="t-providers">-</span></div>
+      <div class="tile"><span class="tile-label">High-risk sources</span><span class="tile-value" id="t-high">-</span><span class="tile-note" id="t-medium"></span></div>
+      <div class="tile"><span class="tile-label">Real-time alerts</span><span class="tile-value" id="t-alerts">-</span><span class="tile-note" id="t-alerts-high"></span></div>
+      <div class="tile"><span class="tile-label">Possible AI agents</span><span class="tile-value" id="t-agents">-</span><span class="tile-note">experimental</span></div>
+    </section>
+
+    <section class="card high-alerts-card" id="high-alerts-card">
+      <div class="card-head">
+        <h2>High severity alerts</h2>
+        <span class="card-sub" id="high-alerts-count"></span>
+      </div>
+      <p class="card-sub">Real-time alerts the organization's severity settings rate HIGH, such as use of a blocked provider, newest first. They also appear in the full list below.</p>
+      <div class="table-wrap scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th><th>Source IP</th><th>Severity</th><th>Signal</th><th>Provider</th><th>Scored against</th><th>Reason</th><th>Prompts</th><th>Status</th><th><span class="sr-only">LLM triage</span></th>
+            </tr>
+          </thead>
+          <tbody id="high-alerts"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="alerts-card">
+      <h2>Real-time alerts</h2>
+      <p class="card-sub">Signals that crossed a threshold as each call arrived, newest first. The time is when a live sensor would have raised the alert.</p>
+      <label class="show-closed"><input type="checkbox" id="show-closed"> Show closed alerts</label>
+      <div class="table-wrap scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th><th>Source IP</th><th>Severity</th><th>Signal</th><th>Provider</th><th>Scored against</th><th>Reason</th><th>Prompts</th><th>Status</th><th><span class="sr-only">LLM triage</span></th>
+            </tr>
+          </thead>
+          <tbody id="alerts"></tbody>
+        </table>
+      </div>
+      <div class="triage-all" id="triage-alerts">
+        <div class="card-head">
+          <p class="card-sub triage-all-sub">Checking whether LLM triage is configured...</p>
+          <button type="button" class="triage-all-run" disabled>Triage all alerts</button>
+        </div>
+        <p class="status triage-all-status" role="status"></p>
+        <div class="triage-all-output" hidden></div>
+      </div>
+    </section>
+
+    <section class="card" id="prompts-card">
+      <div class="card-head">
+        <h2>Opt-in prompt monitoring</h2>
+        <div class="controls">
+          <label for="prompt-filter">Show</label>
+          <select id="prompt-filter">
+            <option value="LOW" selected>Exchanges with findings</option>
+            <option value="HIGH">High severity only</option>
+            <option value="NONE">All exchanges</option>
+          </select>
+        </div>
+      </div>
+      <p class="card-sub" id="prompts-sub">Prompts and responses from employees who installed the browser extension and opted in.</p>
+      <div class="table-wrap scroll">
+        <table>
+          <thead>
+            <tr><th>Time</th><th>User</th><th>Site</th><th>Severity</th><th>Findings</th><th>Exchange</th></tr>
+          </thead>
+          <tbody id="prompts"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid2">
+      <div class="card">
+        <h2>Calls by hour of day</h2>
+        <p class="card-sub" id="hour-sub"></p>
+        <div class="legend" id="hour-legend"></div>
+        <div class="chart" id="hour-chart"></div>
+      </div>
+      <div class="card">
+        <h2>Calls by provider</h2>
+        <p class="card-sub">Events matched to each LLM provider</p>
+        <div class="chart" id="provider-chart"></div>
+      </div>
+    </section>
+
+    <section class="card" id="sources-card">
+      <h2>Source risk ranking</h2>
+      <p class="card-sub">End-of-day behavior analytics per source IP: usage increase, off-hours calls, provider switching, and policy violations</p>
+      <div class="table-wrap scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Source IP</th><th>Day</th><th>Severity</th><th class="num">Risk</th><th class="num">Calls</th>
+              <th class="num">Peak / 60 min</th><th class="num">Up / down</th><th>Scored against</th><th>Providers</th><th>Reasons</th>
+              <th><span class="sr-only">LLM triage</span></th>
+            </tr>
+          </thead>
+          <tbody id="sources"></tbody>
+        </table>
+      </div>
+      <div class="triage-all" id="triage-sources">
+        <div class="card-head">
+          <p class="card-sub triage-all-sub">Checking whether LLM triage is configured...</p>
+          <button type="button" class="triage-all-run" disabled>Triage all sources</button>
+        </div>
+        <p class="status triage-all-status" role="status"></p>
+        <div class="triage-all-output" hidden></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Possible AI agents (experimental)</h2>
+        <div class="controls">
+          <label for="agent-filter">Show</label>
+          <select id="agent-filter">
+            <option value="likely" selected>Likely agents</option>
+            <option value="all">All signals</option>
+          </select>
+        </div>
+      </div>
+      <p class="card-sub">Per source IP and day: connection timing (regular intervals, bursts, a steady rhythm kept up) and connections from script clients by TLS fingerprint, judged against the source's own baseline. Developers and API users run scripts too, and thresholds are tuned only on simulated agents, so treat a match as a lead to check, not proof.</p>
+      <div class="table-wrap scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Source IP</th><th>Day</th><th>Assessment</th><th class="num">Score</th><th>Signals</th><th class="num">Connections</th><th>Evidence</th>
+            </tr>
+          </thead>
+          <tbody id="agents"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Recent events</h2>
+      <p class="card-sub">Latest 100 detected LLM API calls and chat site visits</p>
+      <div class="table-wrap scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th><th>Source IP</th><th>Provider</th><th>Type</th><th>Hostname</th><th>Method</th><th>Destination</th>
+            </tr>
+          </thead>
+          <tbody id="recent"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-head">
+      <h2 id="settings-title">Settings</h2>
+      <button id="close-settings" type="button">Close</button>
+    </div>
+    <p class="card-sub">
+      Anyone signed in can see these settings. Changing them needs the admin token, which stays in this page
+      only until you reload it.
+    </p>
+    <div class="form-row">
+      <label for="admin-token">Admin token</label>
+      <input id="admin-token" type="password" autocomplete="off" spellcheck="false">
+    </div>
+    <p id="settings-status" class="status" role="status"></p>
+
+    <div class="tabs" role="tablist" aria-label="Settings categories">
+      <button type="button" role="tab" id="tab-general" aria-controls="panel-general" aria-selected="true">General</button>
+      <button type="button" role="tab" id="tab-policy" aria-controls="panel-policy" aria-selected="false" tabindex="-1">Provider policy</button>
+      <button type="button" role="tab" id="tab-severity" aria-controls="panel-severity" aria-selected="false" tabindex="-1">Severity</button>
+      <button type="button" role="tab" id="tab-uploads" aria-controls="panel-uploads" aria-selected="false" tabindex="-1">Upload limits</button>
+      <button type="button" role="tab" id="tab-baselines" aria-controls="panel-baselines" aria-selected="false" tabindex="-1">Baselines</button>
+      <button type="button" role="tab" id="tab-sensors" aria-controls="panel-sensors" aria-selected="false" tabindex="-1">Sensors</button>
+      <button type="button" role="tab" id="tab-prompts" aria-controls="panel-prompts" aria-selected="false" tabindex="-1">Prompt monitoring</button>
+      <button type="button" role="tab" id="tab-llm" aria-controls="panel-llm" aria-selected="false" tabindex="-1">LLM triage</button>
+    </div>
+
+    <section class="settings tab-panel" role="tabpanel" id="panel-general" aria-labelledby="tab-general">
+      <h3>General</h3>
+      <form class="settings-form generic-settings" data-category="general">
+        <div class="generic-fields"></div>
+        <p class="card-sub" id="retention-note"></p>
+        <div class="form-actions"><button type="submit">Save general settings</button></div>
+      </form>
+    </section>
+
+    <section class="settings tab-panel" role="tabpanel" id="panel-severity" aria-labelledby="tab-severity" hidden>
+      <h3>Severity</h3>
+      <p class="card-sub">
+        How serious each kind of alert is. The setting is the severity an alert of that kind gets on its own, and its
+        weight in each source's daily risk score: High adds 70 points, Medium 40, and Low 30, and a day with 70 or
+        more is High, 40 or more Medium. So two Low signals on the same day make a Medium day, and a Low plus a
+        Medium make a High day. Under Risk points, Custom sets each signal's points directly instead; that changes
+        only the daily risk score, and real-time alerts keep the severity chosen here.
+      </p>
+      <form class="settings-form generic-settings" data-category="severity">
+        <div class="generic-fields"></div>
+        <div class="form-actions"><button type="submit">Save severity</button></div>
+      </form>
+    </section>
+
+    <section class="settings tab-panel" role="tabpanel" id="panel-uploads" aria-labelledby="tab-uploads" hidden>
+      <h3>Upload limits</h3>
+      <p class="card-sub">
+        A fixed cap on how much one source IP may upload to LLMs in a day, whatever is normal for that source.
+        Crossing it raises an "Upload limit" alert as soon as it happens. Large uploads are the clearest network sign
+        of documents or code being pasted into an LLM. Byte counts come from connection metadata and include
+        encryption overhead, so leave headroom above typical use. The limits apply to every source, including ones
+        on an approved provider.
+      </p>
+      <form class="settings-form generic-settings" data-category="uploads">
+        <div class="generic-fields"></div>
+        <div class="form-actions"><button type="submit">Save upload limits</button></div>
+      </form>
+    </section>
+
+    <section class="settings tab-panel" role="tabpanel" id="panel-sensors" aria-labelledby="tab-sensors" hidden>
+      <h3>Sensors</h3>
+      <p class="card-sub">
+        Give each sensor its own upload token and the networks it watches. An upload with a sensor's token is refused
+        if any record comes from an address outside that sensor's networks, so a token copied off one sensor can't
+        speak for machines elsewhere. As soon as the first sensor is added here, the shared <code>DASHBOARD_INGEST_TOKEN</code> stops
+        uploading, so add every sensor at once and then switch each one to its own token; a sensor still using the
+        shared token has its uploads refused until it is switched.
+      </p>
+      <p class="card-sub" id="sensors-state"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Sensor</th><th>Networks</th><th>Token ends</th><th>Last upload</th><th class="num">Uploads</th><th class="num">Records</th><th><span class="sr-only">Remove</span></th></tr>
+          </thead>
+          <tbody id="sensors"></tbody>
+        </table>
+      </div>
+      <div class="form-actions"><button type="button" id="sensors-load">Show sensors</button></div>
+      <form class="settings-form" id="sensor-form">
+        <h4>Add a sensor</h4>
+        <div class="form-row">
+          <label for="sensor-name">Name</label>
+          <input id="sensor-name" type="text" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._-]*" required>
+          <span class="card-sub">Letters, digits, dots, dashes, or underscores, such as <code>floor-2</code>.</span>
+        </div>
+        <div class="form-row">
+          <label for="sensor-networks">Networks</label>
+          <input id="sensor-networks" type="text" required placeholder="10.20.0.0/16">
+          <span class="card-sub">The networks whose traffic this sensor sees, separated by commas.</span>
+        </div>
+        <div class="form-actions"><button type="submit">Add sensor</button></div>
+      </form>
+      <div id="sensor-new-token" class="new-token" hidden>
+        <p><strong>Token for <span id="sensor-new-name"></span>:</strong> <code id="sensor-new-value"></code></p>
+        <p class="card-sub">Copy it to the sensor now (for example as its upload <code>Authorization: Bearer</code> header). It won't be shown again; the dashboard keeps only a hash. To replace a lost token, remove the sensor and add it again.</p>
+      </div>
+    </section>
+
+    <section class="settings tab-panel" role="tabpanel" id="panel-baselines" aria-labelledby="tab-baselines" hidden>
+      <h3>Baselines</h3>
+      <p class="card-sub">
+        Each source's baseline is its normal use, learned from past data, and is what the usage, off-hours, and
+        switching alerts compare against. Build one from the events and connections already stored here, instead of
+        uploading a file built with the command-line tools. Pick a training window that doesn't include known
+        incidents, or leave anomalies out so a spike or a policy violation isn't learned as normal.
+      </p>
+      <p class="card-sub" id="baseline-build-note"></p>
+      <form class="settings-form" id="baseline-build-form">
+        <h4>Build now</h4>
+        <div class="form-row">
+          <label for="bb-start">First day</label>
+          <input id="bb-start" type="date" required>
+        </div>
+        <div class="form-row">
+          <label for="bb-end">Last day</label>
+          <input id="bb-end" type="date" required>
+          <span class="card-sub">Whole days in the dashboard's timezone, ending before today.</span>
+        </div>
+        <div class="form-row">
+          <label for="bb-exclude">Anomalies</label>
+          <select id="bb-exclude">
+            <option value="true">Leave out anomalous records</option>
+            <option value="false">Use every record</option>
+          </select>
+          <span class="card-sub">Records are judged against the baseline in use now, or fixed thresholds without one.</span>
+        </div>
+        <div class="form-actions"><button type="submit" id="bb-run">Build baselines</button></div>
+      </form>
+      <form class="settings-form generic-settings" data-category="baselines">
+        <div class="generic-fields"></div>
+        <div class="form-actions"><button type="submit">Save schedule</button></div>
+      </form>
+    </section>
+
+    <section class="settings tab-panel" role="tabpanel" id="panel-prompts" aria-labelledby="tab-prompts" hidden>
+      <h3>Prompt monitoring</h3>
+      <p class="card-sub">
+        Rules for the opt-in browser extension, which sends the prompts and replies of employees who choose to
+        install it and turn it on. These settings decide what the dashboard keeps and flags; they can't capture
+        anything from people who haven't opted in. Changes apply to exchanges received after saving. Before
+        changing what is stored or for how long, check with Compliance: employees agreed to the notice in the
+        extension, which states the retention period.
+      </p>
+      <form class="settings-form generic-settings" data-category="prompts">
+        <div class="generic-fields"></div>
+        <div class="form-actions"><button type="submit">Save prompt monitoring</button></div>
+      </form>
+      <h3 class="subsection">Employee tokens</h3>
+      <p class="card-sub">
+        Give each employee who opts in their own enrollment token. Exchanges sent with it are stored under the name
+        registered here, whatever name the extension sends, so one person's token can't submit exchanges as someone
+        else. As soon as the first employee is added, the shared <code>DASHBOARD_PROMPT_TOKEN</code> stops working,
+        so add everyone who has enrolled and send each their token; a browser still using the shared token has its
+        uploads refused, and keeps them queued, until it is re-enrolled with its own.
+      </p>
+      <p class="card-sub" id="employees-state"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Employee</th><th>Token ends</th><th>Added</th><th>Last upload</th><th class="num">Uploads</th><th class="num">Exchanges</th><th><span class="sr-only">Remove</span></th></tr>
+          </thead>
+          <tbody id="employees"></tbody>
+        </table>
+      </div>
+      <div class="form-actions"><button type="button" id="employees-load">Show employees</button></div>
+      <form class="settings-form" id="employee-form">
+        <h4>Add an employee</h4>
+        <div class="form-row">
+          <label for="employee-name">Name</label>
+          <input id="employee-name" type="text" maxlength="80" required>
+          <span class="card-sub">As it should appear in the prompt list, such as <code>Dana Smith</code> or an email address.</span>
+        </div>
+        <div class="form-actions"><button type="submit">Add employee</button></div>
+      </form>
+      <div id="employee-new-token" class="new-token" hidden>
+        <p><strong>Token for <span id="employee-new-name"></span>:</strong> <code id="employee-new-value"></code></p>
+        <p class="card-sub">Send it to that employee to enter in the extension's opt-in form, in place of the shared token. It won't be shown again; the dashboard keeps only a hash. To replace a lost token, remove the employee and add them again.</p>
+      </div>
+    </section>
+
+    <section class="settings tab-panel" role="tabpanel" id="panel-policy" aria-labelledby="tab-policy" hidden>
+      <h3>Provider policy</h3>
+      <p class="card-sub">
+        Choose which LLM providers employees may use, for API calls and browser chat separately. Use of a blocked
+        provider raises a "Blocked provider" alert, and use of a provider that isn't approved raises an "Unapproved
+        provider" alert, even when it's normal for that user. The sensor only watches traffic, so blocking here flags
+        use; it doesn't stop it. To stop it, block the same sites at the firewall or web proxy.
+      </p>
+      <p class="card-sub" id="policy-state"></p>
+      <form id="policy-form" class="settings-form policy-form">
+        <div class="form-row">
+          <label for="policy-unlisted">Providers not listed</label>
+          <select id="policy-unlisted">
+            <option value="flag">Flag as unapproved</option>
+            <option value="allow">Allow</option>
+          </select>
+        </div>
+
+        <h4>Everyone</h4>
+        <div class="table-wrap">
+          <table class="policy-table">
+            <thead><tr><th>Provider</th><th>API</th><th>Browser chat</th></tr></thead>
+            <tbody id="policy-org"></tbody>
+          </table>
+        </div>
+
+        <h4>Groups</h4>
+        <p class="card-sub">
+          A group's rules replace the rules for everyone, for the source IPs in it. Each IP can be in one group.
+          Leave a provider on "Same as everyone" to use the rule above.
+        </p>
+        <div id="policy-groups"></div>
+        <div class="form-actions"><button type="button" id="policy-add-group">Add group</button></div>
+
+        <details class="policy-json">
+          <summary>Policy as JSON</summary>
+          <p class="card-sub">The same format the CLI's <code>--policy</code> flag reads.</p>
+          <pre id="policy-json"></pre>
+        </details>
+
+        <div class="form-actions">
+          <button type="submit" class="primary">Save policy</button>
+          <button type="button" id="policy-discard">Discard changes</button>
+          <button type="button" id="policy-remove">Remove policy</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="settings tab-panel" role="tabpanel" id="panel-llm" aria-labelledby="tab-llm" hidden>
+      <h3>LLM triage</h3>
+      <p class="card-sub">
+        Admins choose which LLMs triage may use. API keys are stored encrypted and are never shown again after saving.
+      </p>
+      <h4>Saved LLMs</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Provider</th><th>Model</th><th>Endpoint</th><th>API key</th><th></th></tr></thead>
+          <tbody id="profiles"></tbody>
+        </table>
+      </div>
+
+      <h4 id="profile-form-title">Add an LLM</h4>
+      <form id="profile-form" class="settings-form">
+        <div class="form-row"><label for="pf-name">Name</label><input id="pf-name" maxlength="60" required></div>
+        <div class="form-row"><label for="pf-provider">Provider</label><select id="pf-provider"></select></div>
+        <div class="form-row"><label for="pf-model">Model</label><input id="pf-model" placeholder="Provider default"></div>
+        <div class="form-row"><label for="pf-base-url">Endpoint URL</label><input id="pf-base-url" placeholder="Provider default"></div>
+        <div class="form-row"><label for="pf-key">API key</label><input id="pf-key" type="password" autocomplete="off"></div>
+        <p class="card-sub" id="pf-hint"></p>
+        <div class="form-actions">
+          <button type="submit" id="pf-save">Save LLM</button>
+          <button type="button" id="pf-cancel" hidden>Cancel editing</button>
+        </div>
+      </form>
+
+      <h4>Which LLM triage uses</h4>
+      <form id="choices-form" class="settings-form">
+        <div class="form-row"><label for="choice-range">Whole-range triage</label><select id="choice-range"></select></div>
+        <div class="form-row"><label for="choice-alert">Single-alert triage</label><select id="choice-alert"></select></div>
+        <div class="form-row">
+          <label for="choice-viewers">Viewers may pick</label>
+          <input id="choice-viewers" type="checkbox">
+          <span class="card-sub">Show a dropdown so viewers can choose any saved LLM for each triage</span>
+        </div>
+        <div class="form-actions"><button type="submit">Save choices</button></div>
+      </form>
+    </section>
+  </dialog>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+</body>
+</html>

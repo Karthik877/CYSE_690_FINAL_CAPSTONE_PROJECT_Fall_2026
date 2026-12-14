@@ -1,0 +1,30 @@
+# systemd unit for the LLM usage dashboard on an on-premises Linux server.
+# Install: copy to /etc/systemd/system/, then
+#   sudo systemctl daemon-reload && sudo systemctl enable --now llm-dashboard
+# See dashboard/README.md, "Deploy on-premises (Linux server)".
+
+[Unit]
+Description=LLM usage dashboard
+After=network.target
+
+[Service]
+Type=simple
+User=llmdash
+Group=llmdash
+WorkingDirectory=/opt/llm-dashboard
+# Secrets and settings; readable only by root and llmdash (chmod 640).
+EnvironmentFile=/etc/llm-dashboard/dashboard.env
+# Listens on localhost only; nginx handles HTTPS and outside connections.
+ExecStart=/opt/llm-dashboard/.venv/bin/python -m dashboard.serve --host 127.0.0.1 --port 8080
+Restart=on-failure
+RestartSec=5
+
+# Hardening: the service can only write to its data directory.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/llm-dashboard
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · LLM Usage Monitor</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/theme-mason.css"><!-- theme-mason test: remove to revert -->
+</head>
+<body class="login-page">
+  <main class="login">
+    <form class="card login-card" method="post" action="/login">
+      <h1>LLM Usage Monitor</h1>
+      <p class="card-sub">Group 5, CYSE 690. Sign in to view LLM usage alerts.</p>
+      {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username" value="{{ username }}" required{% if not username %} autofocus{% endif %}>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required{% if username %} autofocus{% endif %}>
+      <button type="submit" class="primary">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

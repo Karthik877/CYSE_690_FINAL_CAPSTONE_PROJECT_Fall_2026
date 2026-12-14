@@ -1,0 +1,56 @@
+:root {
+  --page: #f9f9f7;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --border: rgba(11, 11, 11, 0.15);
+  --accent: #005239;
+  --critical: #d03b3b;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1a1a19;
+    --ink: #ffffff;
+    --ink-2: #c3c2b7;
+    --border: rgba(255, 255, 255, 0.18);
+    --accent: #3fae84;
+    --critical: #f07070;
+  }
+}
+
+body {
+  width: 380px;
+  margin: 0;
+  padding: 16px;
+  background: var(--page);
+  color: var(--ink);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+h1 { font-size: 16px; margin: 0 0 8px; }
+h2 { font-size: 13px; margin: 12px 0 4px; }
+ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
+li { margin-bottom: 4px; }
+.lead { margin: 0 0 8px; font-weight: 600; }
+
+form { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+label { font-weight: 600; margin-top: 6px; }
+label.check { display: flex; gap: 6px; align-items: flex-start; font-weight: 400; }
+input:not([type="checkbox"]) {
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+  background: transparent; color: inherit; font: inherit;
+}
+
+button {
+  margin-top: 10px; padding: 8px 12px; border: 0; border-radius: 6px;
+  background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+}
+button.secondary { background: transparent; color: var(--critical); border: 1px solid var(--critical); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+dt { color: var(--ink-2); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.error { color: var(--critical); margin: 8px 0 0; }
+.error:empty { display: none; }
